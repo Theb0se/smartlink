@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="sl-card mb-4">
+      <div class="sl-card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="SmartLink Logo" width="48" height="48">
+          <div>
+            <h2 class="h4 fw-bold mb-0">SmartLink</h2>
+            <p class="text-secondary small mb-0">URL Shortener &amp; Link Analytics System · v{{ app_version }}</p>
+          </div>
+        </div>
+        <p class="small text-secondary mb-3">
+          SmartLink is a locally operated full-stack web application developed as an <strong>MCA 3rd Semester academic project (2026–2027)</strong>. It converts long URLs into concise, trackable short links with real-time click analytics and offline PNG QR code generation — requiring zero cloud services, external databases, or paid APIs.
+        </p>
+
+        <h3 class="h6 fw-semibold mt-4 mb-2">Core Capabilities</h3>
+        <div class="row g-2 small text-secondary">
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Validated HTTP/HTTPS URL shortening</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Cryptographic Base62 code generation</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Dynamic HTTP 302 redirection engine</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Browser, OS &amp; device tracking</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Interactive local Chart.js visualizations</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Offline PNG QR code preview &amp; download</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>Link expiration &amp; active/inactive toggle</div>
+          <div class="col-sm-6"><i class="bi bi-check-circle-fill text-success me-2"></i>CSRF protection &amp; SQLAlchemy ORM safety</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sl-card">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Academic Project Details</h2>
+      </div>
+      <div class="sl-card-body p-4">
+        <div class="row g-4 small">
+          <div class="col-sm-6">
+            <div class="text-secondary text-uppercase fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">Submitted by</div>
+            <div class="fw-semibold fs-6 mb-1">Sahiba Parveen</div>
+            <div class="text-secondary">Roll No.: <span class="text-body fw-medium">501102125018</span></div>
+            <div class="text-secondary">Enrolment No.: <span class="text-body fw-medium">CG4707</span></div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-secondary text-uppercase fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">Under the Guidance of</div>
+            <div class="fw-semibold fs-6 mb-1">Mr. Prashant Kumar Agrawal</div>
+          </div>
+        </div>
+        <hr class="my-3 opacity-25">
+        <div class="small text-secondary">
+          <div class="fw-semibold text-body">Department of MCA</div>
+          <div>Christian College of Engineering &amp; Technology</div>
+          <div>CSVTU</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="sl-card">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Technology Stack</h2>
+      </div>
+      <div class="sl-card-body p-0">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item bg-transparent d-flex justify-content-between py-2 px-3">
+            <span class="text-secondary">Backend</span><span class="fw-medium">Python 3 · Flask · Werkzeug</span>
+          </li>
+          <li class="list-group-item bg-transparent d-flex justify-content-between py-2 px-3">
+            <span class="text-secondary">Database</span><span class="fw-medium">SQLite · Flask-SQLAlchemy</span>
+          </li>
+          <li class="list-group-item bg-transparent d-flex justify-content-between py-2 px-3">
+            <span class="text-secondary">Frontend</span><span class="fw-medium">HTML5 · CSS3 · Bootstrap 5</span>
+          </li>
+          <li class="list-group-item bg-transparent d-flex justify-content-between py-2 px-3">
+            <span class="text-secondary">Charts</span><span class="fw-medium">Chart.js (served locally)</span>
+          </li>
+          <li class="list-group-item bg-transparent d-flex justify-content-between py-2 px-3">
+            <span class="text-secondary">QR Codes</span><span class="fw-medium">qrcode · Pillow</span>
+          </li>
+          <li class="list-group-item bg-transparent d-flex justify-content-between py-2 px-3">
+            <span class="text-secondary">UA Detection</span><span class="fw-medium">user-agents</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% set short_full = build_short_url(url_obj.short_code) %}
+
+{% block content %}
+<!-- Breadcrumb + Actions -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a href="{{ url_for('urls.list_links') }}" class="small text-secondary d-inline-flex align-items-center gap-1">
+    <i class="bi bi-arrow-left"></i> Back to My Links
+  </a>
+
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <form method="post" action="{{ url_for('urls.toggle_link', url_id=url_obj.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button type="submit" class="btn btn-sl-outline btn-sm">
+        <i class="bi {{ 'bi-pause-circle' if url_obj.is_active else 'bi-play-circle' }} me-1"></i>
+        {{ 'Deactivate' if url_obj.is_active else 'Activate' }}
+      </button>
+    </form>
+    <button type="button" class="btn btn-outline-danger btn-sm"
+            data-bs-toggle="modal"
+            data-bs-target="#deleteLinkModal"
+            data-delete-url="{{ url_for('urls.delete_link', url_id=url_obj.id) }}"
+            data-link-code="{{ url_obj.short_code }}">
+      <i class="bi bi-trash3 me-1"></i> Delete
+    </button>
+  </div>
+</div>
+
+<!-- Link Header & QR Card -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="sl-card h-100">
+      <div class="sl-card-body d-flex flex-column justify-content-between gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+            <span class="status-badge {{ url_obj.status_label }}">
+              <span class="sidebar-dot"></span>{{ url_obj.status_label|title }}
+            </span>
+            <span class="small text-secondary">Created {{ url_obj.created_at|format_dt }} (UTC)</span>
+            {% if url_obj.expires_at %}
+              <span class="small text-secondary">· Expires {{ url_obj.expires_at|format_dt }} (UTC)</span>
+            {% endif %}
+          </div>
+
+          <h2 class="h5 fw-bold mb-1">{{ url_obj.title or ('/' + url_obj.short_code) }}</h2>
+          <a href="{{ url_obj.original_url }}" target="_blank" rel="noopener noreferrer"
+             class="small text-secondary text-break">{{ url_obj.original_url }}</a>
+        </div>
+
+        <div class="pt-2 border-top">
+          <label class="form-label small text-secondary mb-1">Short URL</label>
+          <div class="input-group">
+            <input type="text" class="form-control font-monospace" value="{{ short_full }}" readonly>
+            <button type="button" class="btn btn-sl-outline" data-copy-url="{{ short_full }}" title="Copy short URL">
+              <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
+            <a href="{{ short_full }}" target="_blank" rel="noopener" class="btn btn-sl-primary">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Open
+            </a>
+          </div>
+        </div>
+
+        <div class="row g-2 pt-1">
+          <div class="col-6 col-sm-4">
+            <div class="p-3 rounded-3" style="background: var(--sl-surface-subtle);">
+              <div class="small text-secondary">Total Clicks</div>
+              <div class="fs-4 fw-bold tabular-nums">{{ analytics.total_clicks }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-sm-4">
+            <div class="p-3 rounded-3" style="background: var(--sl-surface-subtle);">
+              <div class="small text-secondary">Short Code</div>
+              <div class="fs-5 fw-bold font-monospace">/{{ url_obj.short_code }}</div>
+            </div>
+          </div>
+          <div class="col-12 col-sm-4">
+            <div class="p-3 rounded-3" style="background: var(--sl-surface-subtle);">
+              <div class="small text-secondary">Time Range</div>
+              <div class="fs-5 fw-bold">Last {{ days }} days</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">QR Code</h2>
+          <p class="sl-card-subtitle">Generated locally as PNG</p>
+        </div>
+      </div>
+      <div class="sl-card-body text-center d-flex flex-column align-items-center justify-content-center gap-3">
+        <div class="qr-preview-box">
+          <img src="{{ url_for('urls.link_qr', url_id=url_obj.id) }}" alt="QR code for {{ short_full }}">
+        </div>
+        <a href="{{ url_for('urls.link_qr', url_id=url_obj.id, download=1) }}" class="btn btn-sl-primary btn-sm px-4">
+          <i class="bi bi-download me-1"></i> Download PNG
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Date Range Picker -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="h6 fw-semibold mb-0">Link Analytics <span class="fw-normal text-secondary small">(actual recorded clicks)</span></h3>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Analytics range">
+    {% for r in (7, 14, 30, 90) %}
+      <a href="{{ url_for('urls.link_details', url_id=url_obj.id, days=r) }}"
+         class="btn {% if days == r %}btn-sl-primary{% else %}btn-sl-outline{% endif %}">{{ r }}d</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Clicks Over Time + Device -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Clicks Over Time</h2>
+      </div>
+      <div class="sl-card-body">
+        {% if analytics.total_clicks > 0 %}
+          <div class="chart-wrap">
+            <canvas id="linkActivityChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="bi bi-graph-up"></i></div>
+            <h6>No clicks recorded yet</h6>
+            <p class="mb-0">Open the short URL above to generate your first analytics data point.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Devices</h2>
+      </div>
+      <div class="sl-card-body d-flex align-items-center justify-content-center">
+        {% if analytics.device_chart.counts %}
+          <div class="chart-wrap">
+            <canvas id="linkDeviceChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="bi bi-phone"></i></div>
+            <h6>No device data</h6>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Browser & OS -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Browsers</h2>
+      </div>
+      <div class="sl-card-body">
+        {% if analytics.browser_chart.counts %}
+          <div class="chart-wrap sm">
+            <canvas id="linkBrowserChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-3"><h6>No browser data</h6></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Operating Systems</h2>
+      </div>
+      <div class="sl-card-body">
+        {% if analytics.os_chart.counts %}
+          <div class="chart-wrap sm">
+            <canvas id="linkOsChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-3"><h6>No OS data</h6></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Click Activity Table -->
+<div class="sl-card">
+  <div class="sl-card-header">
+    <div>
+      <h2 class="sl-card-title">Recent Click Activity</h2>
+      <p class="sl-card-subtitle">Most recent 50 recorded redirects (UTC timestamps)</p>
+    </div>
+  </div>
+  {% if analytics.recent_clicks %}
+    <div class="table-responsive">
+      <table class="table sl-table table-hover">
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Browser</th>
+            <th>Operating System</th>
+            <th>Device</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in analytics.recent_clicks %}
+            <tr>
+              <td class="text-nowrap small tabular-nums">{{ c.clicked_at|format_dt('%b %d, %Y · %H:%M:%S') }}</td>
+              <td>
+                {{ c.browser }}
+                {% if c.browser_version %}<span class="text-secondary small">{{ c.browser_version }}</span>{% endif %}
+              </td>
+              <td>{{ c.operating_system }}</td>
+              <td><span class="badge text-bg-light border text-capitalize">{{ c.device_type }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="bi bi-clock-history"></i></div>
+      <h6>No visits yet</h6>
+      <p class="mb-0">Share or test this short link to inspect real click metadata here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    {% if analytics.total_clicks > 0 %}
+      SmartLinkCharts.renderActivityChart("linkActivityChart", {{ analytics.activity_chart|tojson }});
+    {% endif %}
+    {% if analytics.device_chart.counts %}
+      SmartLinkCharts.renderDoughnutChart("linkDeviceChart", {{ analytics.device_chart|tojson }});
+    {% endif %}
+    {% if analytics.browser_chart.counts %}
+      SmartLinkCharts.renderBarChart("linkBrowserChart", {{ analytics.browser_chart|tojson }});
+    {% endif %}
+    {% if analytics.os_chart.counts %}
+      SmartLinkCharts.renderBarChart("linkOsChart", {{ analytics.os_chart|tojson }});
+    {% endif %}
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Filter & Search Toolbar -->
+<div class="sl-card mb-4">
+  <div class="sl-card-body">
+    <form method="get" action="{{ url_for('urls.list_links') }}" class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label for="searchInput" class="form-label mb-1">Search Links</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input id="searchInput" name="q" type="search" class="form-control"
+                 value="{{ search }}" placeholder="Search by title, URL, or short code...">
+        </div>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="statusSelect" class="form-label mb-1">Status</label>
+        <select id="statusSelect" name="status" class="form-select">
+          <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive / Expired</option>
+          <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired Only</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label for="sortSelect" class="form-label mb-1">Sort By</label>
+        <select id="sortSelect" name="sort" class="form-select">
+          <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+          <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest First</option>
+          <option value="clicks_desc" {% if sort_by == 'clicks_desc' %}selected{% endif %}>Most Clicks</option>
+          <option value="clicks_asc" {% if sort_by == 'clicks_asc' %}selected{% endif %}>Fewest Clicks</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-sl-primary flex-grow-1">Apply</button>
+        {% if search or status_filter != 'all' or sort_by != 'newest' %}
+          <a href="{{ url_for('urls.list_links') }}" class="btn btn-sl-outline" title="Reset filters">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Links Table -->
+<div class="sl-card">
+  <div class="sl-card-header">
+    <div>
+      <h2 class="sl-card-title">All Shortened Links</h2>
+      <p class="sl-card-subtitle">{{ total_items }} link{{ '' if total_items == 1 else 's' }} found</p>
+    </div>
+    <a href="{{ url_for('urls.create_link') }}" class="btn btn-sl-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Create Link
+    </a>
+  </div>
+
+  {% if links %}
+    <div class="table-responsive">
+      <table class="table sl-table table-hover">
+        <thead>
+          <tr>
+            <th>Title / Original URL</th>
+            <th>Short Link</th>
+            <th class="text-end">Clicks</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in links %}
+            {% set u = item.url %}
+            {% set short_full = build_short_url(u.short_code) %}
+            <tr>
+              <td>
+                <a href="{{ url_for('urls.link_details', url_id=u.id) }}" class="link-title">
+                  {{ u.title or u.original_url }}
+                </a>
+                <a href="{{ u.original_url }}" target="_blank" rel="noopener noreferrer"
+                   class="url-truncate small text-secondary" title="{{ u.original_url }}">
+                  {{ u.original_url }}
+                </a>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <a href="{{ short_full }}" target="_blank" rel="noopener" class="short-code-pill">/{{ u.short_code }}</a>
+                  <button type="button" class="btn-icon" data-copy-url="{{ short_full }}" title="Copy short URL">
+                    <i class="bi bi-clipboard"></i>
+                  </button>
+                </div>
+              </td>
+              <td class="text-end fw-semibold tabular-nums">{{ item.click_count }}</td>
+              <td>
+                <span class="status-badge {{ u.status_label }}">
+                  <span class="sidebar-dot"></span>{{ u.status_label|title }}
+                </span>
+                {% if u.expires_at %}
+                  <div class="small text-secondary mt-1">Exp: {{ u.expires_at|format_dt('%b %d, %Y') }}</div>
+                {% endif %}
+              </td>
+              <td class="small text-secondary text-nowrap">{{ u.created_at|format_dt('%b %d, %Y') }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('urls.link_details', url_id=u.id) }}" class="btn-icon me-1" title="Details &amp; Analytics">
+                  <i class="bi bi-bar-chart-line"></i>
+                </a>
+                <a href="{{ url_for('urls.link_qr', url_id=u.id, download=1) }}" class="btn-icon me-1" title="Download QR PNG">
+                  <i class="bi bi-qr-code"></i>
+                </a>
+                <form method="post" action="{{ url_for('urls.toggle_link', url_id=u.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="{{ request.full_path }}">
+                  <button type="submit" class="btn-icon me-1"
+                          title="{{ 'Deactivate link' if u.is_active else 'Activate link' }}">
+                    <i class="bi {{ 'bi-pause-circle' if u.is_active else 'bi-play-circle' }}"></i>
+                  </button>
+                </form>
+                <button type="button" class="btn-icon danger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#deleteLinkModal"
+                        data-delete-url="{{ url_for('urls.delete_link', url_id=u.id) }}"
+                        data-link-code="{{ u.short_code }}"
+                        title="Delete link">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages > 1 %}
+      <div class="sl-card-header border-top border-bottom-0">
+        <div class="small text-secondary">Page {{ page }} of {{ total_pages }}</div>
+        <nav aria-label="Links pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('urls.list_links', q=search, status=status_filter, sort=sort_by, page=page-1) }}">Previous</a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+              {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('urls.list_links', q=search, status=status_filter, sort=sort_by, page=p) }}">{{ p }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('urls.list_links', q=search, status=status_filter, sort=sort_by, page=page+1) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+      {% if search or status_filter != 'all' %}
+        <h6>No matching links</h6>
+        <p>Try adjusting your search query or clearing the status filter.</p>
+        <a href="{{ url_for('urls.list_links') }}" class="btn btn-sl-outline btn-sm">Clear Filters</a>
+      {% else %}
+        <h6>No links created yet</h6>
+        <p>Create your first shortened URL to manage redirects, QR codes, and click analytics.</p>
+        <a href="{{ url_for('urls.create_link') }}" class="btn btn-sl-primary btn-sm">
+          <i class="bi bi-plus-lg me-1"></i> Create Link
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

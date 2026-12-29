@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} · {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <script>
+    // Apply saved theme immediately to avoid flash on page load
+    (function () {
+      var saved = localStorage.getItem("smartlink-theme") || "light";
+      document.documentElement.setAttribute("data-theme", saved);
+      document.documentElement.setAttribute("data-bs-theme", saved);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside id="appSidebar" class="app-sidebar" aria-label="Primary Navigation">
+      <a href="{{ url_for('main.dashboard') }}" class="sidebar-brand">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="SmartLink Logo">
+        <span>SmartLink</span>
+      </a>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Workspace</div>
+        <a href="{{ url_for('main.dashboard') }}"
+           class="sidebar-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+          <i class="bi bi-grid-1x2"></i>
+          <span>Overview</span>
+        </a>
+        <a href="{{ url_for('urls.create_link') }}"
+           class="sidebar-link {% if request.endpoint == 'urls.create_link' %}active{% endif %}">
+          <i class="bi bi-plus-square"></i>
+          <span>Create Link</span>
+        </a>
+        <a href="{{ url_for('urls.list_links') }}"
+           class="sidebar-link {% if request.endpoint in ('urls.list_links', 'urls.link_details') %}active{% endif %}">
+          <i class="bi bi-link-45deg"></i>
+          <span>My Links</span>
+        </a>
+        <a href="{{ url_for('analytics.overview') }}"
+           class="sidebar-link {% if request.endpoint == 'analytics.overview' %}active{% endif %}">
+          <i class="bi bi-bar-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+
+        <div class="sidebar-section-label mt-2">System</div>
+        <a href="{{ url_for('main.settings') }}"
+           class="sidebar-link {% if request.endpoint == 'main.settings' %}active{% endif %}">
+          <i class="bi bi-sliders"></i>
+          <span>Settings</span>
+        </a>
+        <a href="{{ url_for('main.about') }}"
+           class="sidebar-link {% if request.endpoint == 'main.about' %}active{% endif %}">
+          <i class="bi bi-info-circle"></i>
+          <span>About</span>
+        </a>
+      </nav>
+
+    </aside>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- Main Area -->
+    <div class="app-main">
+      <!-- Top Navigation -->
+      <header class="app-topbar">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <button id="sidebarToggleBtn" type="button" class="btn-icon d-lg-none" aria-label="Toggle navigation">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <h1 class="topbar-title text-truncate">{{ page_title }}</h1>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <a href="{{ url_for('urls.create_link') }}" class="btn btn-sl-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg"></i>
+            <span>New Link</span>
+          </a>
+
+          <button id="themeToggleBtn" type="button" class="btn-icon" aria-label="Toggle color theme" title="Toggle theme">
+            <i id="themeToggleIcon" class="bi bi-moon-stars"></i>
+          </button>
+
+          <div class="dropdown">
+            <button class="btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Application menu">
+              <i class="bi bi-three-dots-vertical"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+              <li><h6 class="dropdown-header">SmartLink Local</h6></li>
+              <li><a class="dropdown-item" href="{{ url_for('urls.list_links') }}"><i class="bi bi-link-45deg me-2"></i>Manage Links</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('analytics.overview') }}"><i class="bi bi-bar-chart-line me-2"></i>Full Analytics</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('main.settings') }}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('main.about') }}"><i class="bi bi-info-circle me-2"></i>About Project</a></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="app-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="mb-3">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show d-flex align-items-center gap-2 py-2 px-3 rounded-3 border-0 shadow-sm" role="alert">
+                  {% if category == 'success' %}
+                    <i class="bi bi-check-circle-fill"></i>
+                  {% elif category == 'danger' %}
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                  {% else %}
+                    <i class="bi bi-info-circle-fill"></i>
+                  {% endif %}
+                  <div class="small flex-grow-1">{{ message }}</div>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Delete Confirmation Modal -->
+  <div class="modal fade" id="deleteLinkModal" tabindex="-1" aria-labelledby="deleteLinkModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-3 border-0 shadow">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="deleteLinkModalLabel">Delete Short Link</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small mb-2">
+            Are you sure you want to permanently delete <strong id="deleteLinkCode" class="font-monospace"></strong>?
+          </p>
+          <p class="small text-secondary mb-0">
+            All associated click analytics records will also be removed from the SQLite database. This action cannot be undone.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sl-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <form id="deleteLinkForm" method="post" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger btn-sm px-3">Delete Link</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

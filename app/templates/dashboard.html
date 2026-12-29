@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Quick Shorten Bar -->
+<div class="sl-card mb-4">
+  <div class="sl-card-body">
+    <form method="post" action="{{ url_for('urls.create_link') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="source" value="dashboard">
+      <div class="col-12 col-lg-6">
+        <label for="quickUrl" class="form-label mb-1">Quick Shorten URL</label>
+        <input id="quickUrl" name="original_url" type="url" class="form-control"
+               placeholder="https://example.com/very/long/destination-url" required>
+      </div>
+      <div class="col-12 col-sm-7 col-lg-4">
+        <label for="quickTitle" class="form-label mb-1">Title <span class="fw-normal text-secondary">(optional)</span></label>
+        <input id="quickTitle" name="title" type="text" maxlength="200" class="form-control"
+               placeholder="e.g. Project Documentation">
+      </div>
+      <div class="col-12 col-sm-5 col-lg-2 d-grid">
+        <button type="submit" class="btn btn-sl-primary py-2">
+          <i class="bi bi-magic me-1"></i> Shorten
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Links</span>
+        <span class="stat-icon"><i class="bi bi-link-45deg"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.total_urls }}</div>
+      <div class="stat-meta">{{ stats.inactive_links }} inactive or expired</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Clicks</span>
+        <span class="stat-icon success"><i class="bi bi-cursor-fill"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.total_clicks }}</div>
+      <div class="stat-meta">Actual recorded redirects</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Active Links</span>
+        <span class="stat-icon warning"><i class="bi bi-lightning-charge"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.active_links }}</div>
+      <div class="stat-meta">Currently redirecting visitors</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Avg. Clicks / Link</span>
+        <span class="stat-icon neutral"><i class="bi bi-graph-up-arrow"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.avg_clicks }}</div>
+      <div class="stat-meta">Across all created links</div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity + Device Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Click Activity</h2>
+          <p class="sl-card-subtitle">Recorded redirects over the last 14 days</p>
+        </div>
+        <a href="{{ url_for('analytics.overview') }}" class="btn btn-sl-outline btn-sm">Full Report</a>
+      </div>
+      <div class="sl-card-body">
+        {% if stats.total_clicks > 0 %}
+          <div class="chart-wrap">
+            <canvas id="dashboardActivityChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="bi bi-activity"></i></div>
+            <h6>No click activity yet</h6>
+            <p>Once visitors open any of your short URLs, daily redirect counts will appear here.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Device Breakdown</h2>
+          <p class="sl-card-subtitle">Desktop, mobile, tablet, or unknown</p>
+        </div>
+      </div>
+      <div class="sl-card-body d-flex align-items-center justify-content-center">
+        {% if stats.device_chart.counts %}
+          <div class="chart-wrap">
+            <canvas id="dashboardDeviceChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="bi bi-laptop"></i></div>
+            <h6>No device data</h6>
+            <p class="mb-0">Device categories are logged automatically on each redirect.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Browser & OS Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Browser Distribution</h2>
+          <p class="sl-card-subtitle">Detected from visitor User-Agent headers</p>
+        </div>
+      </div>
+      <div class="sl-card-body">
+        {% if stats.browser_chart.counts %}
+          <div class="chart-wrap sm">
+            <canvas id="dashboardBrowserChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-3">
+            <div class="empty-state-icon"><i class="bi bi-globe2"></i></div>
+            <h6>No browser data yet</h6>
+            <p class="mb-0">Open a short link to record your first browser metric.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Operating Systems</h2>
+          <p class="sl-card-subtitle">OS breakdown across recorded clicks</p>
+        </div>
+      </div>
+      <div class="sl-card-body">
+        {% if stats.os_chart.counts %}
+          <div class="chart-wrap sm">
+            <canvas id="dashboardOsChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-3">
+            <div class="empty-state-icon"><i class="bi bi-cpu"></i></div>
+            <h6>No OS data yet</h6>
+            <p class="mb-0">Operating system stats appear once clicks are recorded.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Links & Top Performing Links -->
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Recent Links</h2>
+          <p class="sl-card-subtitle">Latest shortened URLs</p>
+        </div>
+        <a href="{{ url_for('urls.list_links') }}" class="btn btn-sl-outline btn-sm">View All</a>
+      </div>
+      {% if stats.recent_links %}
+        <div class="table-responsive">
+          <table class="table sl-table table-hover">
+            <thead>
+              <tr>
+                <th>Link</th>
+                <th>Short Code</th>
+                <th class="text-end">Clicks</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in stats.recent_links %}
+                {% set u = item.url %}
+                {% set short_full = build_short_url(u.short_code) %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('urls.link_details', url_id=u.id) }}" class="link-title">
+                      {{ u.title or u.original_url }}
+                    </a>
+                    <span class="url-truncate small text-secondary">{{ u.original_url }}</span>
+                  </td>
+                  <td>
+                    <a href="{{ short_full }}" target="_blank" rel="noopener" class="short-code-pill">/{{ u.short_code }}</a>
+                  </td>
+                  <td class="text-end fw-semibold tabular-nums">{{ item.click_count }}</td>
+                  <td>
+                    <span class="status-badge {{ u.status_label }}">
+                      <span class="sidebar-dot"></span>{{ u.status_label|title }}
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn-icon me-1" data-copy-url="{{ short_full }}" title="Copy short URL">
+                      <i class="bi bi-clipboard"></i>
+                    </button>
+                    <a href="{{ url_for('urls.link_details', url_id=u.id) }}" class="btn-icon" title="View analytics">
+                      <i class="bi bi-bar-chart"></i>
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon"><i class="bi bi-link-45deg"></i></div>
+          <h6>No shortened links yet</h6>
+          <p>Use the Quick Shorten bar above or click below to create your first SmartLink.</p>
+          <a href="{{ url_for('urls.create_link') }}" class="btn btn-sl-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Create First Link
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Top-Performing Links</h2>
+          <p class="sl-card-subtitle">Ranked by total recorded clicks</p>
+        </div>
+      </div>
+      {% if stats.top_links %}
+        <div class="sl-card-body">
+          {% set max_clicks = stats.top_links[0].click_count if stats.top_links[0].click_count > 0 else 1 %}
+          <div class="d-flex flex-column gap-3">
+            {% for item in stats.top_links %}
+              {% set u = item.url %}
+              {% set pct = ((item.click_count / max_clicks) * 100)|round(0) if item.click_count > 0 else 0 %}
+              <div>
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <div class="min-w-0">
+                    <a href="{{ url_for('urls.link_details', url_id=u.id) }}" class="link-title small">
+                      {{ u.title or ('/' + u.short_code) }}
+                    </a>
+                    <div class="small text-secondary font-monospace">/{{ u.short_code }}</div>
+                  </div>
+                  <div class="fw-semibold tabular-nums small text-nowrap">{{ item.click_count }} clicks</div>
+                </div>
+                <div class="progress-sl">
+                  <div class="progress-sl-bar" style="width: {{ pct }}%;"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon"><i class="bi bi-trophy"></i></div>
+          <h6>No ranking available</h6>
+          <p class="mb-0">Your highest-performing short links will appear here once you create them.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    {% if stats.total_clicks > 0 %}
+      SmartLinkCharts.renderActivityChart("dashboardActivityChart", {{ stats.activity_chart|tojson }});
+    {% endif %}
+    {% if stats.device_chart.counts %}
+      SmartLinkCharts.renderDoughnutChart("dashboardDeviceChart", {{ stats.device_chart|tojson }});
+    {% endif %}
+    {% if stats.browser_chart.counts %}
+      SmartLinkCharts.renderBarChart("dashboardBrowserChart", {{ stats.browser_chart|tojson }});
+    {% endif %}
+    {% if stats.os_chart.counts %}
+      SmartLinkCharts.renderBarChart("dashboardOsChart", {{ stats.os_chart|tojson }});
+    {% endif %}
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <p class="small text-secondary mb-0">
+    Aggregate statistics calculated directly from recorded redirect requests in SQLite. Total clicks represent all redirects, not unique visitors.
+  </p>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Time range">
+    {% for r in (7, 14, 30, 90) %}
+      <a href="{{ url_for('analytics.overview', days=r) }}"
+         class="btn {% if days == r %}btn-sl-primary{% else %}btn-sl-outline{% endif %}">{{ r }}d</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Summary KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Links</span>
+        <span class="stat-icon"><i class="bi bi-link-45deg"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.total_urls }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Clicks</span>
+        <span class="stat-icon success"><i class="bi bi-cursor-fill"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.total_clicks }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Active Links</span>
+        <span class="stat-icon warning"><i class="bi bi-lightning-charge"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.active_links }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Avg. Clicks / Link</span>
+        <span class="stat-icon neutral"><i class="bi bi-graph-up-arrow"></i></span>
+      </div>
+      <div class="stat-value tabular-nums">{{ stats.avg_clicks }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity + Device -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Clicks Over Time</h2>
+          <p class="sl-card-subtitle">Daily redirect counts across all links (last {{ days }} days)</p>
+        </div>
+      </div>
+      <div class="sl-card-body">
+        {% if stats.total_clicks > 0 %}
+          <div class="chart-wrap">
+            <canvas id="globalActivityChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-state-icon"><i class="bi bi-activity"></i></div>
+            <h6>No analytics data yet</h6>
+            <p class="mb-0">Create a short link and visit it to populate charts.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Device Distribution</h2>
+      </div>
+      <div class="sl-card-body d-flex align-items-center justify-content-center">
+        {% if stats.device_chart.counts %}
+          <div class="chart-wrap">
+            <canvas id="globalDeviceChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-4"><h6>No device data</h6></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Browser & OS -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Browsers</h2>
+      </div>
+      <div class="sl-card-body">
+        {% if stats.browser_chart.counts %}
+          <div class="chart-wrap sm">
+            <canvas id="globalBrowserChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-3"><h6>No browser data</h6></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Operating Systems</h2>
+      </div>
+      <div class="sl-card-body">
+        {% if stats.os_chart.counts %}
+          <div class="chart-wrap sm">
+            <canvas id="globalOsChart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state py-3"><h6>No OS data</h6></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Clicks -->
+<div class="sl-card">
+  <div class="sl-card-header">
+    <div>
+      <h2 class="sl-card-title">Recent Click Events</h2>
+      <p class="sl-card-subtitle">Latest 25 redirects across all SmartLink URLs</p>
+    </div>
+  </div>
+  {% if stats.recent_clicks %}
+    <div class="table-responsive">
+      <table class="table sl-table table-hover">
+        <thead>
+          <tr>
+            <th>Link</th>
+            <th>Timestamp (UTC)</th>
+            <th>Browser</th>
+            <th>OS</th>
+            <th>Device</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in stats.recent_clicks %}
+            <tr>
+              <td>
+                <a href="{{ url_for('urls.link_details', url_id=c.url_id) }}" class="short-code-pill">
+                  /{{ c.url.short_code }}
+                </a>
+              </td>
+              <td class="text-nowrap small tabular-nums">{{ c.clicked_at|format_dt('%b %d, %Y · %H:%M:%S') }}</td>
+              <td>{{ c.browser }}{% if c.browser_version %} <span class="small text-secondary">{{ c.browser_version }}</span>{% endif %}</td>
+              <td>{{ c.operating_system }}</td>
+              <td><span class="badge text-bg-light border text-capitalize">{{ c.device_type }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i class="bi bi-clock-history"></i></div>
+      <h6>No clicks recorded yet</h6>
+      <p class="mb-0">Redirects will appear here in real time as visitors use your links.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    {% if stats.total_clicks > 0 %}
+      SmartLinkCharts.renderActivityChart("globalActivityChart", {{ stats.activity_chart|tojson }});
+    {% endif %}
+    {% if stats.device_chart.counts %}
+      SmartLinkCharts.renderDoughnutChart("globalDeviceChart", {{ stats.device_chart|tojson }});
+    {% endif %}
+    {% if stats.browser_chart.counts %}
+      SmartLinkCharts.renderBarChart("globalBrowserChart", {{ stats.browser_chart|tojson }});
+    {% endif %}
+    {% if stats.os_chart.counts %}
+      SmartLinkCharts.renderBarChart("globalOsChart", {{ stats.os_chart|tojson }});
+    {% endif %}
+  });
+</script>
+{% endblock %}

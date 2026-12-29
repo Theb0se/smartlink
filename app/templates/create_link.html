@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="sl-card">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Shorten a New URL</h2>
+          <p class="sl-card-subtitle">Only HTTP and HTTPS destinations are accepted. Links are stored locally in SQLite.</p>
+        </div>
+      </div>
+      <div class="sl-card-body">
+        <form method="post" action="{{ url_for('urls.create_link') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="original_url" class="form-label">Destination Long URL <span class="text-danger">*</span></label>
+            <input id="original_url" name="original_url" type="url" class="form-control"
+                   value="{{ form_data.original_url }}"
+                   placeholder="https://example.com/articles/flask-analytics-guide" required>
+            <div class="form-text">Include the full protocol (<code>http://</code> or <code>https://</code>).</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="title" class="form-label">Custom Title <span class="fw-normal text-secondary">(optional)</span></label>
+            <input id="title" name="title" type="text" maxlength="200" class="form-control"
+                   value="{{ form_data.title }}"
+                   placeholder="e.g. MCA Project Report Portal">
+            <div class="form-text">Helps you recognize and search this link inside your dashboard.</div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6">
+              <label for="custom_code" class="form-label">Custom Short Code <span class="fw-normal text-secondary">(optional)</span></label>
+              <div class="input-group">
+                <span class="input-group-text">/</span>
+                <input id="custom_code" name="custom_code" type="text" maxlength="32" class="form-control font-monospace"
+                       value="{{ form_data.custom_code }}"
+                       placeholder="auto-generated">
+              </div>
+              <div class="form-text">3–32 chars: letters, numbers, <code>-</code>, <code>_</code>.</div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label for="expires_at" class="form-label">Expiration Date (UTC) <span class="fw-normal text-secondary">(optional)</span></label>
+              <input id="expires_at" name="expires_at" type="datetime-local" class="form-control"
+                     value="{{ form_data.expires_at or default_expiry_value }}">
+              <div class="form-text">Leave blank for a link that never expires.</div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="submit" class="btn btn-sl-primary px-4">
+              <i class="bi bi-magic me-1"></i> Generate Short URL
+            </button>
+            <a href="{{ url_for('urls.list_links') }}" class="btn btn-sl-outline">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    {% if created_url %}
+      {% set short_full = build_short_url(created_url.short_code) %}
+      <div class="sl-card border-success-subtle">
+        <div class="sl-card-header">
+          <div>
+            <h2 class="sl-card-title text-success"><i class="bi bi-check-circle-fill me-1"></i>Short Link Ready</h2>
+            <p class="sl-card-subtitle">Copy, open, or download the QR code below.</p>
+          </div>
+        </div>
+        <div class="sl-card-body">
+          <div class="mb-3">
+            <label class="form-label small text-secondary mb-1">Generated Short URL</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace" value="{{ short_full }}" readonly>
+              <button type="button" class="btn btn-sl-outline" data-copy-url="{{ short_full }}" title="Copy URL">
+                <i class="bi bi-clipboard"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center my-3">
+            <div class="qr-preview-box">
+              <img src="{{ url_for('urls.link_qr', url_id=created_url.id) }}" alt="QR code for {{ short_full }}">
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <div class="d-flex gap-2">
+              <a href="{{ short_full }}" target="_blank" rel="noopener" class="btn btn-sl-primary flex-grow-1">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Open Short URL
+              </a>
+              <a href="{{ url_for('urls.link_qr', url_id=created_url.id, download=1) }}" class="btn btn-sl-outline flex-grow-1">
+                <i class="bi bi-download me-1"></i> Download QR
+              </a>
+            </div>
+            <a href="{{ url_for('urls.link_details', url_id=created_url.id) }}" class="btn btn-sl-outline">
+              <i class="bi bi-bar-chart-line me-1"></i> View Link Analytics
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="sl-card">
+        <div class="sl-card-header">
+          <h2 class="sl-card-title">How SmartLink Works</h2>
+        </div>
+        <div class="sl-card-body">
+          <div class="d-flex flex-column gap-3 small text-secondary">
+            <div class="d-flex gap-3">
+              <span class="stat-icon flex-shrink-0"><i class="bi bi-shield-check"></i></span>
+              <div>
+                <div class="fw-semibold text-body">Validated &amp; Safe</div>
+                Every destination URL is validated on the backend before being stored. Only HTTP/HTTPS links are allowed.
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <span class="stat-icon success flex-shrink-0"><i class="bi bi-bar-chart"></i></span>
+              <div>
+                <div class="fw-semibold text-body">Automatic Click Tracking</div>
+                Each redirect records timestamp, browser, OS, and device category in SQLite.
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <span class="stat-icon neutral flex-shrink-0"><i class="bi bi-qr-code"></i></span>
+              <div>
+                <div class="fw-semibold text-body">Offline QR Codes</div>
+                PNG QR codes are generated locally with Python's <code>qrcode</code> and <code>Pillow</code> libraries.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

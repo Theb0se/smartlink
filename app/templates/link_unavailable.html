@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="sl-card mx-auto my-5 text-center" style="max-width: 520px;">
+  <div class="sl-card-body p-5">
+    <div class="empty-state-icon mb-3" style="width: 60px; height: 60px; font-size: 1.65rem; background: var(--sl-warning-soft); color: var(--sl-warning);">
+      <i class="bi {{ 'bi-clock-history' if reason == 'expired' else 'bi-pause-circle' }}"></i>
+    </div>
+    <h2 class="h4 fw-bold mb-2">
+      {% if reason == 'expired' %}
+        This link has expired
+      {% else %}
+        This link is currently disabled
+      {% endif %}
+    </h2>
+    <p class="small text-secondary mb-4">
+      The short link <code class="short-code-pill">/{{ url_obj.short_code }}</code> cannot redirect visitors right now
+      {% if reason == 'expired' and url_obj.expires_at %}
+        because its expiration date ({{ url_obj.expires_at|format_dt }} UTC) has passed.
+      {% else %}
+        because it has been deactivated by the link owner.
+      {% endif %}
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-sl-primary btn-sm px-3">Go to Dashboard</a>
+      <a href="{{ url_for('urls.list_links') }}" class="btn btn-sl-outline btn-sm px-3">Manage Links</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

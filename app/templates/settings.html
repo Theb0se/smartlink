@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="sl-card">
+      <div class="sl-card-header">
+        <div>
+          <h2 class="sl-card-title">Local Application Settings</h2>
+          <p class="sl-card-subtitle">Saved locally in <code>instance/settings.json</code></p>
+        </div>
+      </div>
+      <div class="sl-card-body">
+        <form method="post" action="{{ url_for('main.settings') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="base_url" class="form-label">Public / LAN Base URL <span class="fw-normal text-secondary">(optional)</span></label>
+            <input id="base_url" name="base_url" type="url" class="form-control font-monospace"
+                   value="{{ settings.base_url }}"
+                   placeholder="Leave blank to use current host automatically">
+            <div class="form-text">
+              Used when generating copied short links and QR codes. For a local Wi-Fi demo, use
+              <code>{{ suggested_lan_url }}</code> so phones on the same network can open the QR codes.
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6">
+              <label for="default_code_length" class="form-label">Default Short Code Length</label>
+              <input id="default_code_length" name="default_code_length" type="number" min="4" max="12"
+                     class="form-control" value="{{ settings.default_code_length }}" required>
+              <div class="form-text">Random Base62 code length (4–12 characters).</div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <label for="default_expiry_days" class="form-label">Default Expiry (Days)</label>
+              <input id="default_expiry_days" name="default_expiry_days" type="number" min="0" max="3650"
+                     class="form-control" value="{{ settings.default_expiry_days }}" required>
+              <div class="form-text">Set to <code>0</code> for links that never expire by default.</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-sl-primary px-4">
+            <i class="bi bi-check2-circle me-1"></i> Save Settings
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="sl-card">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">LAN Demonstration Guide</h2>
+      </div>
+      <div class="sl-card-body small text-secondary d-flex flex-column gap-3">
+        <p class="mb-0">
+          To demonstrate SmartLink across devices on the same Wi-Fi network (for example, scanning QR codes from a phone):
+        </p>
+        <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+          <li>Start the server bound to all local interfaces:<br>
+            <code class="d-inline-block mt-1">python run.py --host 0.0.0.0 --port 5000</code>
+          </li>
+          <li>Set the <strong>Base URL</strong> field on the left to:<br>
+            <code class="d-inline-block mt-1">{{ suggested_lan_url }}</code>
+          </li>
+          <li>Ensure your computer's firewall allows inbound traffic on port <code>5000</code> on private/local Wi-Fi.</li>
+        </ol>
+        <div class="p-3 rounded-3" style="background: var(--sl-surface-subtle);">
+          <strong class="text-body">Privacy Note:</strong> SmartLink stores no IP addresses and uses no external geolocation APIs. All analytics are derived strictly from request timestamps and User-Agent headers.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
