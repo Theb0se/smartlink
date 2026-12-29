@@ -1,4 +1,8 @@
+import ipaddress
+import json
 from datetime import datetime, timedelta
+from urllib.error import URLError
+from urllib.request import urlopen
 
 from sqlalchemy import func
 from user_agents import parse as parse_ua
@@ -57,9 +61,57 @@ def parse_user_agent_info(ua_string: str | None) -> dict:
     }
 
 
-def record_click(url_obj: URL, user_agent_string: str | None) -> Click:
-    """Create and persist a Click record for a valid redirect event."""
+def get_client_ip(req) -> str | None:
+    """Extract visitor IP address, respecting X-Forwarded-For behind proxies."""
+    forwarded = req.headers.get("X-Forwarded-For", "").strip()
+    if forwarded:
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first[:64]
+    remote = (req.remote_addr or "").strip()
+    return remote[:64] if remote else None
+
+
+def is_private_or_local_ip(ip_str: str | None) -> bool:
+    """Return True for loopback, private LAN, or invalid IP addresses."""
+    if not ip_str:
+        return True
+    try:
+        ip_obj = ipaddress.ip_address(ip_str.strip())
+        return bool(ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_reserved or ip_obj.is_link_local)
+    except ValueError:
+        return True
+
+
+def lookup_ip_geolocation(ip_str: str | None, timeout: float = 2.0) -> dict:
+    """Resolve approximate country/region/city for a public IP via ip-api.com (best-effort)."""
+    if not ip_str:
+        return {"country": "Unknown", "region": None, "city": None}
+
+    if is_private_or_local_ip(ip_str):
+        return {"country": "Local Network", "region": None, "city": "LAN / Localhost"}
+
+    api_url = f"http://ip-api.com/json/{ip_str}?fields=status,country,regionName,city"
+    try:
+        with urlopen(api_url, timeout=timeout) as resp:
+            if resp.status != 200:
+                return {"country": "Unknown", "region": None, "city": None}
+            payload = json.loads(resp.read().decode("utf-8"))
+            if payload.get("status") != "success":
+                return {"country": "Unknown", "region": None, "city": None}
+            country = (payload.get("country") or "").strip()[:100] or "Unknown"
+            region = (payload.get("regionName") or "").strip()[:100] or None
+            city = (payload.get("city") or "").strip()[:100] or None
+            return {"country": country, "region": region, "city": city}
+    except (URLError, OSError, ValueError, TimeoutError):
+        return {"country": "Unknown", "region": None, "city": None}
+
+
+def record_click(url_obj: URL, user_agent_string: str | None, ip_address: str | None = None) -> Click:
+    """Create and persist a Click record with device and IP geolocation metadata."""
     ua_info = parse_user_agent_info(user_agent_string)
+    cleaned_ip = (ip_address or "").strip()[:64] or None
+    geo = lookup_ip_geolocation(cleaned_ip)
     click = Click(
         url_id=url_obj.id,
         clicked_at=utcnow_naive(),
@@ -67,6 +119,10 @@ def record_click(url_obj: URL, user_agent_string: str | None) -> Click:
         browser_version=ua_info["browser_version"],
         operating_system=ua_info["operating_system"],
         device_type=ua_info["device_type"],
+        ip_address=cleaned_ip,
+        country=geo["country"],
+        region=geo["region"],
+        city=geo["city"],
     )
     db.session.add(click)
     db.session.commit()
@@ -187,12 +243,37 @@ def get_dashboard_stats(days: int = 14) -> dict:
     }
 
 
+def get_location_breakdown(url_id: int | None = None, limit: int = 8) -> list[dict]:
+    """Return top countries/regions sorted by click count with percentages."""
+    query = db.session.query(Click.country, func.count(Click.id))
+    if url_id is not None:
+        query = query.filter(Click.url_id == url_id)
+    rows = query.group_by(Click.country).order_by(func.count(Click.id).desc()).all()
+    total = sum(int(cnt) for _, cnt in rows)
+    if total == 0:
+        return []
+    result = []
+    for country, count in rows[:limit]:
+        label = (country or "Unknown").strip() or "Unknown"
+        cnt = int(count)
+        result.append(
+            {
+                "label": label,
+                "count": cnt,
+                "percentage": round((cnt / total) * 100, 1),
+            }
+        )
+    return result
+
+
 def get_global_analytics(days: int = 30) -> dict:
     """Compute full aggregate analytics across all links."""
     stats = get_dashboard_stats(days=days)
     recent_clicks = (
         Click.query.order_by(Click.clicked_at.desc()).limit(25).all()
     )
+    stats["locations"] = get_location_breakdown(limit=10)
+    stats["country_chart"] = _build_distribution(Click.country)
     stats["top_links"] = get_top_links(limit=10)
     stats["recent_clicks"] = recent_clicks
     stats["days"] = days
@@ -221,6 +302,8 @@ def get_link_analytics(url_id: int, days: int = 30) -> dict:
         "browser_chart": _build_distribution(Click.browser, url_id=url_id),
         "os_chart": _build_distribution(Click.operating_system, url_id=url_id),
         "device_chart": device_dist,
+        "locations": get_location_breakdown(url_id=url_id, limit=10),
+        "country_chart": _build_distribution(Click.country, url_id=url_id),
         "recent_clicks": recent_clicks,
         "days": days,
     }

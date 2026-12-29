@@ -160,9 +160,9 @@
   </div>
 </div>
 
-<!-- Browser & OS -->
+<!-- Browser, OS & Location -->
 <div class="row g-3 mb-4">
-  <div class="col-12 col-md-6">
+  <div class="col-12 col-md-4">
     <div class="sl-card h-100">
       <div class="sl-card-header">
         <h2 class="sl-card-title">Browsers</h2>
@@ -179,7 +179,7 @@
     </div>
   </div>
 
-  <div class="col-12 col-md-6">
+  <div class="col-12 col-md-4">
     <div class="sl-card h-100">
       <div class="sl-card-header">
         <h2 class="sl-card-title">Operating Systems</h2>
@@ -191,6 +191,33 @@
           </div>
         {% else %}
           <div class="empty-state py-3"><h6>No OS data</h6></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="sl-card h-100">
+      <div class="sl-card-header">
+        <h2 class="sl-card-title">Locations (IP Geo)</h2>
+      </div>
+      <div class="sl-card-body">
+        {% if analytics.locations %}
+          <div class="d-flex flex-column gap-3">
+            {% for loc in analytics.locations %}
+              <div>
+                <div class="d-flex justify-content-between small mb-1 gap-2">
+                  <span class="text-truncate fw-medium"><i class="bi bi-geo-alt text-primary me-1"></i>{{ loc.label }}</span>
+                  <span class="tabular-nums text-secondary text-nowrap">{{ loc.count }} ({{ loc.percentage }}%)</span>
+                </div>
+                <div class="progress-sl">
+                  <div class="progress-sl-bar" style="width: {{ loc.percentage }}%;"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state py-3"><h6>No location data</h6></div>
         {% endif %}
       </div>
     </div>
@@ -214,6 +241,8 @@
             <th>Browser</th>
             <th>Operating System</th>
             <th>Device</th>
+            <th>IP Address</th>
+            <th>Location</th>
           </tr>
         </thead>
         <tbody>
@@ -226,6 +255,8 @@
               </td>
               <td>{{ c.operating_system }}</td>
               <td><span class="badge text-bg-light border text-capitalize">{{ c.device_type }}</span></td>
+              <td class="small font-monospace text-secondary text-nowrap">{{ c.ip_address or '—' }}</td>
+              <td class="small text-secondary text-nowrap">{{ c.location_label }}</td>
             </tr>
           {% endfor %}
         </tbody>

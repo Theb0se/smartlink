@@ -86,11 +86,41 @@ class SmartLinkTestCase(unittest.TestCase):
         self.assertEqual(len(clicks), 2)
         self.assertEqual(clicks[0].device_type, "desktop")
         self.assertEqual(clicks[0].browser, "Chrome")
+        self.assertEqual(clicks[0].country, "Local Network")
         self.assertEqual(clicks[1].device_type, "mobile")
 
         # Analytics & details pages render cleanly with real data
         self.assertEqual(self.client.get(f"/links/{u.id}").status_code, 200)
         self.assertEqual(self.client.get("/analytics").status_code, 200)
+
+    def test_ip_geolocation_public_and_private(self):
+        from unittest.mock import MagicMock, patch
+        import json
+
+        from app.services import analytics_service
+
+        # Private/local IPs never call external API
+        self.assertEqual(
+            analytics_service.lookup_ip_geolocation("127.0.0.1")["country"],
+            "Local Network",
+        )
+        self.assertEqual(
+            analytics_service.lookup_ip_geolocation("192.168.1.10")["country"],
+            "Local Network",
+        )
+
+        # Public IP lookup parsed cleanly
+        fake_resp = MagicMock()
+        fake_resp.status = 200
+        fake_resp.read.return_value = json.dumps(
+            {"status": "success", "country": "India", "regionName": "Chhattisgarh", "city": "Bhilai"}
+        ).encode("utf-8")
+        fake_resp.__enter__.return_value = fake_resp
+        with patch("app.services.analytics_service.urlopen", return_value=fake_resp):
+            geo = analytics_service.lookup_ip_geolocation("8.8.8.8")
+            self.assertEqual(geo["country"], "India")
+            self.assertEqual(geo["region"], "Chhattisgarh")
+            self.assertEqual(geo["city"], "Bhilai")
 
     def test_duplicate_and_reserved_codes(self):
         url_service.create_short_url("https://example.com/one", custom_code="mycode")

@@ -122,6 +122,7 @@ def redirect_short_url(short_code: str):
         analytics_service.record_click(
             url_obj=url_obj,
             user_agent_string=request.headers.get("User-Agent"),
+            ip_address=analytics_service.get_client_ip(request),
         )
     except Exception:
         pass

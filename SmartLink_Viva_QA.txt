@@ -1,0 +1,234 @@
+================================================================================
+SMARTLINK - URL SHORTENER AND LINK ANALYTICS SYSTEM
+MCA 3rd Semester Academic Project (2026-2027)
+VIVA / PRESENTATION QUESTIONS & ANSWERS
+================================================================================
+
+Submitted by:          Sahiba Parveen
+Roll No.:              501102125018
+Enrolment No.:         CG4707
+Under the Guidance of: Mr. Prashant Kumar Agrawal
+Department of MCA, Christian College of Engineering & Technology, CSVTU
+
+================================================================================
+SECTION 1: PROJECT OVERVIEW & MOTIVATION
+================================================================================
+
+Q1. What is SmartLink?
+A1. SmartLink is a locally operated full-stack web application built with
+    Python (Flask), SQLite, Bootstrap 5, and Chart.js. It converts long URLs
+    into short, shareable links, redirects visitors using HTTP 302, tracks
+    privacy-first click analytics (browser, OS, device, timestamp), and
+    generates downloadable PNG QR codes offline.
+
+Q2. Why did you build a local URL shortener instead of using Bitly or TinyURL?
+A2. Third-party shorteners require internet access, accounts, API keys, and
+    often put analytics, custom aliases, or QR downloads behind paid plans.
+    They also collect visitor IP addresses and browsing data on external
+    servers. SmartLink runs 100% locally with no paid APIs, full data
+    ownership, and better privacy.
+
+Q3. Can SmartLink run completely offline without internet?
+A3. Yes. The database is local SQLite, QR codes are generated locally with
+    qrcode and Pillow, and frontend assets (Bootstrap 5, Bootstrap Icons,
+    and Chart.js) are bundled inside app/static/vendor/ so no CDN is needed.
+
+Q4. Who can use this application?
+A4. In its current academic version, SmartLink is designed as a single-user
+    local web application ideal for classroom demos, internal campus links,
+    and personal link tracking.
+
+================================================================================
+SECTION 2: ARCHITECTURE & TECHNOLOGY STACK
+================================================================================
+
+Q5. What technology stack did you use and why?
+A5. - Backend: Python 3.12, Flask 3.1, Werkzeug (lightweight, modular, fast
+      to develop and easy to maintain).
+    - Database: SQLite with Flask-SQLAlchemy ORM (zero-configuration local
+      relational database stored in instance/smartlink.db).
+    - Frontend: HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, and
+      Chart.js (clean responsive UI with interactive charts).
+    - Libraries: qrcode & Pillow (PNG QR codes), user-agents (browser/OS/
+      device detection), Gunicorn (WSGI server for cloud deployment).
+
+Q6. What architectural pattern does SmartLink follow?
+A6. It follows a modular layered Flask architecture using the Application
+    Factory pattern (create_app) and Blueprints:
+    - Models (app/models/): Database schema (URL and Click).
+    - Services (app/services/): Business logic for URLs, analytics, and QR.
+    - Routes (app/routes/): HTTP endpoints (main, urls, analytics).
+    - Templates & Static (app/templates/, app/static/): Presentation layer.
+    This separation makes the code easier to test, read, and maintain.
+
+Q7. Why did you use Flask Blueprints?
+A7. Blueprints organize related routes into separate modules (main.py,
+    urls.py, analytics.py) instead of putting every route inside one large
+    file. It improves readability and scalability.
+
+Q8. Why is the dynamic route /<short_code> registered in the last blueprint?
+A8. Because /<short_code> matches almost any single-segment path. Registering
+    the main blueprint last ensures fixed routes like /links, /analytics,
+    /settings, and /about match first, and reserved slugs prevent custom
+    codes from overriding them.
+
+================================================================================
+SECTION 3: URL SHORTENING & REDIRECTION
+================================================================================
+
+Q9. How are short codes generated?
+A9. Random short codes are generated using Python's cryptographically secure
+    secrets.choice() over a 62-character Base62 alphabet (a-z, A-Z, 0-9).
+    Users can also enter an optional custom code (3-32 characters).
+
+Q10. How many unique 6-character Base62 codes are possible?
+A10. 62^6 = 56,800,235,584 (over 56.8 billion unique combinations).
+
+Q11. How do you handle short-code collisions?
+A11. Two layers of protection:
+     1) Before inserting, the service checks the database and reserved slugs.
+     2) The short_code column has a UNIQUE constraint in SQLite. If a rare
+        IntegrityError occurs during insert, the session rolls back and
+        retries with a new code (even increasing code length if needed).
+
+Q12. Why did you use HTTP 302 (Found) instead of HTTP 301 (Moved Permanently)?
+A12. Browsers permanently cache HTTP 301 redirects and bypass the server on
+     future visits, which would break click tracking. HTTP 302 forces the
+     browser to contact SmartLink every time so clicks are counted accurately.
+
+Q13. What happens when someone opens an invalid, disabled, or expired link?
+A13. - Unknown/deleted code -> Returns HTTP 404 Not Found with a clean page.
+     - Disabled (is_active=False) -> Returns HTTP 410 Gone without redirecting
+       and without logging a click.
+     - Expired (expires_at <= now) -> Returns HTTP 410 Gone without redirecting
+       and without logging a click.
+
+================================================================================
+SECTION 4: DATABASE DESIGN
+================================================================================
+
+Q14. What tables exist in your SQLite database?
+A14. Two relational tables:
+     1) urls: id (PK), original_url, short_code (UNIQUE, indexed), title,
+        created_at (indexed), is_active (indexed), expires_at (indexed).
+     2) clicks: id (PK), url_id (FK -> urls.id, ON DELETE CASCADE, indexed),
+        clicked_at (indexed), browser, browser_version, operating_system,
+        device_type.
+
+Q15. What is the relationship between urls and clicks?
+A15. A one-to-many (1:N) relationship. One shortened URL can have zero, one,
+     or many Click records.
+
+Q16. What happens to click records when a short link is deleted?
+A16. They are automatically deleted via ON DELETE CASCADE. SQLite disables
+     foreign key enforcement by default, so SmartLink explicitly runs
+     "PRAGMA foreign_keys=ON" on every database connection.
+
+Q17. Why did you add database indexes?
+A17. Indexes on short_code, url_id, clicked_at, is_active, and expires_at
+     speed up redirection lookups, filtering, and analytics GROUP BY queries.
+
+Q18. Why did you store timestamps in UTC?
+A18. Storing naive UTC timestamps ensures consistent ordering, expiration
+     checks, and daily grouping regardless of timezone changes.
+
+================================================================================
+SECTION 5: ANALYTICS & PRIVACY
+================================================================================
+
+Q19. What information is tracked for each click?
+A19. Click timestamp (UTC), browser family and version, operating system,
+     and device category (desktop, mobile, tablet, or unknown).
+
+Q20. How do you detect the browser, OS, and device type?
+A20. By parsing the HTTP User-Agent request header locally using the Python
+     user-agents library. No external API calls are made.
+
+Q21. Do you store visitor IP addresses or geographic location?
+A21. No. SmartLink intentionally minimizes data collection by not storing
+     IP addresses and not calling external IP geolocation APIs. Referrer
+     tracking was also removed from analytics for a simpler, cleaner report.
+
+Q22. Are "Total Clicks" the same as "Unique Visitors"?
+A22. No. Total clicks count every valid redirect request recorded by the
+     server. One person opening the same link five times produces five clicks.
+     SmartLink clearly labels them as recorded redirects, not unique visitors.
+
+Q23. How are the dashboard charts generated without fake data?
+A23. Every KPI and chart series is computed directly from SQLite using
+     SQLAlchemy COUNT and GROUP BY queries and passed as JSON to Chart.js.
+     Missing days in the activity chart are filled with 0.
+
+================================================================================
+SECTION 6: SECURITY & VALIDATION
+================================================================================
+
+Q24. How do you prevent malicious or malformed URLs?
+A24. Backend validation in url_service.py parses every URL with urllib.parse,
+     enforces http:// or https:// only (blocking javascript:, data:, file:,
+     ftp://), checks hostname validity, rejects whitespace/control characters,
+     and limits length to 2048 characters.
+
+Q25. How is Cross-Site Request Forgery (CSRF) prevented?
+A25. A random session token is generated per session and included in every
+     POST form (create, toggle, delete, settings). A before_request hook
+     validates the submitted token using constant-time hmac.compare_digest().
+
+Q26. How do you prevent SQL Injection and Cross-Site Scripting (XSS)?
+A26. - SQL Injection: All queries use SQLAlchemy ORM parameterized bindings
+       instead of raw string concatenation.
+     - XSS: Jinja2 autoescaping is enabled by default for all template output.
+
+Q27. Why do delete and toggle actions use POST instead of GET?
+A27. HTTP GET requests should be safe and idempotent. Using POST with CSRF
+     tokens prevents accidental deletion or status changes from prefetching,
+     crawlers, or malicious image/link tags.
+
+Q28. How do you prevent internal errors from leaking sensitive info?
+A28. Custom 400, 404, 410, and 500 error handlers roll back failed database
+     transactions and show user-friendly pages instead of Python tracebacks.
+
+================================================================================
+SECTION 7: QR CODES & LAN DEMONSTRATION
+================================================================================
+
+Q29. How are QR codes generated?
+A29. Locally in Python using qrcode and Pillow (qr_service.py). The PNG is
+     generated in memory using io.BytesIO and served via Flask's send_file()
+     for both inline preview and file download (?download=1).
+
+Q30. How do you demonstrate QR scanning on a mobile phone on local Wi-Fi?
+A30. 1) SmartLink binds to 0.0.0.0:5000 by default in run.py.
+     2) Both laptop and phone connect to the same Wi-Fi network.
+     3) In Settings -> Public / LAN Base URL, enter the laptop's LAN IP
+        (e.g., http://10.50.108.1:5000).
+     4) Copied links and generated QR codes then point to that reachable URL.
+
+================================================================================
+SECTION 8: TESTING & DEPLOYMENT
+================================================================================
+
+Q31. How did you test the application?
+A31. Using Python's built-in unittest framework (tests/test_app.py) with an
+     isolated in-memory SQLite database. All 12 automated tests passed,
+     covering empty dashboard, URL validation, creation/redirect/tracking,
+     duplicate/reserved codes, 404, inactive/expired 410, cascade delete,
+     QR PNG generation, search/filter/sort, and CSRF enforcement.
+
+Q32. Where can SmartLink be hosted for free?
+A32. - PythonAnywhere: Best for zero-change SQLite hosting because its free
+       tier provides a persistent filesystem.
+     - Render: Easy GitHub deployment (Procfile + gunicorn are included),
+       though its free disk is ephemeral so SQLite resets on redeploy/restart.
+       Setting DATABASE_URL to a free PostgreSQL database solves that.
+
+Q33. What are the main future enhancements?
+A33. 1) Multi-user authentication and role-based access control.
+     2) PostgreSQL migration via DATABASE_URL for large-scale deployment.
+     3) REST API with token authentication and rate limiting.
+     4) Exporting analytics reports as CSV or PDF.
+     5) UTM campaign parameter builder.
+
+================================================================================
+END OF Q&A
+================================================================================

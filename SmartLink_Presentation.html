@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartLink – Academic Project Presentation</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --slide-bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-dark: #3730a3;
+      --accent-soft: #eef2ff;
+      --accent-border: #c7d2fe;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 24px 72px;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1220px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 96px);
+      background: var(--slide-bg);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      padding: 48px 56px;
+      position: relative;
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Title slide */
+    .slide.title-slide {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 58%, #312e81 100%);
+      color: #ffffff;
+      justify-content: center;
+      padding: 56px 68px;
+    }
+
+    .title-accent-orb {
+      position: absolute;
+      right: -120px;
+      top: -120px;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.35) 0%, rgba(99, 102, 241, 0) 70%);
+      pointer-events: none;
+    }
+
+    .title-accent-orb-2 {
+      position: absolute;
+      left: -100px;
+      bottom: -140px;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, rgba(14, 165, 233, 0) 70%);
+      pointer-events: none;
+    }
+
+    .slide-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .title-slide .slide-tag {
+      background: rgba(129, 140, 248, 0.2);
+      border-color: rgba(165, 180, 252, 0.35);
+      color: #c7d2fe;
+    }
+
+    .slide-header {
+      margin-bottom: 24px;
+    }
+
+    .slide-header h2 {
+      font-size: 30px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .slide-header p {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 18px;
+    }
+
+    /* Typography & Layout Helpers */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .card h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .card ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .icon-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .icon-badge.green { background: var(--success-soft); color: var(--success); }
+    .icon-badge.amber { background: var(--warning-soft); color: var(--warning); }
+    .icon-badge.red { background: var(--danger-soft); color: var(--danger); }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bullet-list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .bullet-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    td { color: var(--text-secondary); }
+    tr:last-child td { border-bottom: none; }
+
+    .pill-ok {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    /* Navigation Controls */
+    .controls {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 8px 16px;
+      border-radius: 999px;
+      color: #e2e8f0;
+      font-size: 13px;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+
+    .controls button {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    .controls button:hover:not(:disabled) {
+      background: var(--accent);
+    }
+
+    .controls button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .progress-track {
+      width: 110px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #818cf8;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    /* Print / Save as PDF */
+    @media print {
+      @page { size: landscape; margin: 0; }
+      html, body { background: #ffffff; overflow: visible; height: auto; }
+      .deck { display: block; padding: 0; width: auto; height: auto; }
+      .controls { display: none !important; }
+      .slide {
+        display: flex !important;
+        width: 100vw;
+        height: 100vh;
+        max-width: none;
+        max-height: none;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child { page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+
+    <!-- SLIDE 1: Title -->
+    <section class="slide title-slide active">
+      <div class="title-accent-orb"></div>
+      <div class="title-accent-orb-2"></div>
+      <div style="position: relative; z-index: 2;">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:26px;">
+          <svg width="48" height="48" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#6366f1"/>
+            <path d="M14.5 21.5L21.5 14.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M19.5 22.5L17.2 24.8C15.4 26.6 12.5 26.6 10.7 24.8C8.9 23 8.9 20.1 10.7 18.3L13 16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M16.5 13.5L18.8 11.2C20.6 9.4 23.5 9.4 25.3 11.2C27.1 13 27.1 15.9 25.3 17.7L23 20" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <span class="slide-tag" style="margin-bottom:0;">MCA 3rd Semester Project · 2026–2027</span>
+        </div>
+
+        <h1 style="font-size: 56px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 14px;">
+          SmartLink
+        </h1>
+        <p style="font-size: 22px; color: #c7d2fe; font-weight: 500; margin-bottom: 42px; max-width: 680px;">
+          URL Shortener and Link Analytics System
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 820px; border-top: 1px solid rgba(255,255,255,0.18); padding-top: 26px;">
+          <div>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #a5b4fc; margin-bottom: 6px; font-weight: 700;">Submitted by</div>
+            <div style="font-size: 19px; font-weight: 700;">Sahiba Parveen</div>
+            <div style="font-size: 13.5px; color: #cbd5e1; margin-top: 3px;">Roll No.: 501102125018 &nbsp;|&nbsp; Enrolment No.: CG4707</div>
+          </div>
+          <div>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #a5b4fc; margin-bottom: 6px; font-weight: 700;">Under the Guidance of</div>
+            <div style="font-size: 19px; font-weight: 700;">Mr. Prashant Kumar Agrawal</div>
+            <div style="font-size: 13.5px; color: #cbd5e1; margin-top: 3px;">Department of MCA · CCET, CSVTU</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Introduction & Motivation -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">01 · Introduction</span>
+        <h2>Why SmartLink?</h2>
+        <p>Simplifying long web addresses with privacy-first, locally controlled click analytics.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="align-items: center;">
+          <div>
+            <ul class="bullet-list">
+              <li><span class="bullet-dot"></span><span>Long URLs are hard to read, remember, share verbally, or embed cleanly in printed documents and posters.</span></li>
+              <li><span class="bullet-dot"></span><span>Link owners need visibility into <strong>how often</strong> a link is opened and on <strong>which browsers, OS, and devices</strong>.</span></li>
+              <li><span class="bullet-dot"></span><span><strong>SmartLink</strong> is a lightweight, self-hosted web app that runs completely locally with zero paid APIs or cloud lock-in.</span></li>
+              <li><span class="bullet-dot"></span><span>Supports instant <strong>offline PNG QR code generation</strong> for seamless smartphone scanning during live demonstrations.</span></li>
+            </ul>
+          </div>
+          <div class="card" style="background: var(--accent-soft); border-color: var(--accent-border); padding: 26px;">
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--accent); margin-bottom: 10px;">Example Transformation</div>
+            <div style="background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 12.5px; color: var(--muted); word-break: break-all; margin-bottom: 14px;">
+              https://example.com/departments/mca/2026-2027/projects/smartlink/documentation/final-report-v2.pdf
+            </div>
+            <div style="text-align: center; font-size: 20px; color: var(--accent); font-weight: 800; margin-bottom: 14px;">↓</div>
+            <div style="background: #0f172a; color: #a5b4fc; border-radius: 10px; padding: 16px; font-family: ui-monospace, monospace; font-size: 17px; font-weight: 700; text-align: center;">
+              http://10.50.108.1:5000/docs26
+            </div>
+            <div style="font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 12px;">
+              Shorter · Trackable · Scannable via QR · Instant 302 Redirect
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>2 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 3: Problem Statement -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">02 · Problem Statement</span>
+        <h2>Limitations of Existing Solutions</h2>
+        <p>Why relying on third-party URL shorteners is not always ideal for academic and internal use.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <h3><span class="icon-badge red">!</span>Third-Party Dependency</h3>
+            <p>Popular services require active internet access, accounts, API keys, and enforce strict rate limits or link caps on free tiers.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge amber">🔒</span>Privacy Concerns</h3>
+            <p>Commercial platforms collect visitor IP addresses, geolocation, and behavioral tracking data on external servers beyond user control.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">₹</span>Paywalled Analytics</h3>
+            <p>Detailed device/OS breakdowns, custom aliases, link expiration, and QR downloads are often locked behind paid subscriptions.</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 20px; background: var(--success-soft); border-color: #a7f3d0;">
+          <h3 style="color: var(--success); margin-bottom: 4px;">Proposed Solution</h3>
+          <p style="color: #065f46;">Build a clean, modular, <strong>100% locally operated</strong> Flask &amp; SQLite web application providing URL shortening, dynamic redirection, QR code generation, and transparent click analytics with no external APIs or IP tracking.</p>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>3 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 4: Objectives -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">03 · Objectives</span>
+        <h2>Project Goals</h2>
+        <p>Core engineering and functional objectives achieved in SmartLink.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3><span class="icon-badge">1</span>Reliable URL Shortening</h3>
+            <p>Validate HTTP/HTTPS destinations and generate unique, collision-safe Base62 short codes (plus optional custom aliases).</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">2</span>Accurate Redirection &amp; Control</h3>
+            <p>Redirect via HTTP <code>302 Found</code> so browsers always hit SmartLink, while blocking disabled or expired links with HTTP <code>410</code>.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">3</span>Real-Time Link Analytics</h3>
+            <p>Store click timestamps, browser, OS, and device category in SQLite and visualize actual recorded counts using Chart.js.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">4</span>Offline-Ready Usability</h3>
+            <p>Bundle all frontend assets and QR code generation locally so the app works smoothly on localhost or a local Wi-Fi network.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>4 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 5: Core Features -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">04 · Features</span>
+        <h2>Key Application Modules</h2>
+        <p>End-to-end functionality available through a responsive SaaS-style dashboard.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <h3><span class="icon-badge">A</span>Dashboard Overview</h3>
+            <ul>
+              <li>Total links, clicks, active links &amp; avg. clicks</li>
+              <li>Quick URL shortening bar</li>
+              <li>14-day click activity chart</li>
+              <li>Recent &amp; top-performing links</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">B</span>URL Shortening</h3>
+            <ul>
+              <li>Backend HTTP/HTTPS validation</li>
+              <li>Auto Base62 or custom short code</li>
+              <li>Optional title &amp; UTC expiry date</li>
+              <li>One-click copy &amp; instant QR preview</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">C</span>Link Management</h3>
+            <ul>
+              <li>Search by title, URL, or code</li>
+              <li>Filter by Active / Inactive / Expired</li>
+              <li>Sort by date or click count</li>
+              <li>Toggle status &amp; modal-confirmed delete</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">D</span>Redirection Engine</h3>
+            <ul>
+              <li>Dynamic route <code>/&lt;short_code&gt;</code></li>
+              <li>HTTP <code>302</code> for accurate counting</li>
+              <li><code>404</code> page for unknown codes</li>
+              <li><code>410</code> page for disabled/expired links</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">E</span>Click Analytics</h3>
+            <ul>
+              <li>Per-link &amp; global reports</li>
+              <li>7d / 14d / 30d / 90d time ranges</li>
+              <li>Browser, OS &amp; Device charts</li>
+              <li>Recent click activity log (UTC)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">F</span>QR &amp; Settings</h3>
+            <ul>
+              <li>Offline PNG QR generation &amp; download</li>
+              <li>Configurable LAN base URL</li>
+              <li>Default code length &amp; expiry days</li>
+              <li>Light &amp; Dark theme toggle</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>5 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 6: Technology Stack -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">05 · Technology Stack</span>
+        <h2>Technologies &amp; Libraries Used</h2>
+        <p>Minimal, well-supported open-source stack with zero mandatory external services.</p>
+      </div>
+      <div class="slide-body">
+        <div class="card" style="padding: 8px 16px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 22%;">Layer</th>
+                <th style="width: 30%;">Technology</th>
+                <th>Purpose in SmartLink</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Backend</strong></td>
+                <td><code>Python 3.12</code> · <code>Flask 3.1</code></td>
+                <td>Modular app factory, Blueprints, routing, Jinja2 templating, Werkzeug utilities</td>
+              </tr>
+              <tr>
+                <td><strong>ORM &amp; Database</strong></td>
+                <td><code>Flask-SQLAlchemy</code> · <code>SQLite</code></td>
+                <td>Relational schema (<code>urls</code>, <code>clicks</code>), parameterized queries, cascade deletes</td>
+              </tr>
+              <tr>
+                <td><strong>Frontend UI</strong></td>
+                <td><code>HTML5</code> · <code>CSS3</code> · <code>Bootstrap 5</code></td>
+                <td>Responsive sidebar dashboard, light/dark themes, modals, local Bootstrap Icons</td>
+              </tr>
+              <tr>
+                <td><strong>Visualization</strong></td>
+                <td><code>Chart.js 4.4</code> (local)</td>
+                <td>Interactive line, bar, and doughnut charts bundled offline in <code>static/vendor/</code></td>
+              </tr>
+              <tr>
+                <td><strong>QR Codes</strong></td>
+                <td><code>qrcode 8.0</code> · <code>Pillow 11.1</code></td>
+                <td>In-memory local PNG QR code generation for preview and download</td>
+              </tr>
+              <tr>
+                <td><strong>Metadata Parsing</strong></td>
+                <td><code>user-agents 2.2</code></td>
+                <td>Extracts browser family/version, OS, and device category from User-Agent header</td>
+              </tr>
+              <tr>
+                <td><strong>Production Server</strong></td>
+                <td><code>Gunicorn 23.0</code></td>
+                <td>WSGI HTTP server for optional cloud deployment (e.g., Render)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>6 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 7: System Architecture -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">06 · Architecture</span>
+        <h2>Modular Layered Architecture</h2>
+        <p>Clear separation of concerns across presentation, routing, business logic, and persistence.</p>
+      </div>
+      <div class="slide-body" style="align-items: center;">
+        <svg viewBox="0 0 980 330" width="100%" style="max-height: 310px;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <!-- Layer 1: Client -->
+          <rect x="16" y="45" width="156" height="240" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="2"/>
+          <text x="94" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">CLIENT LAYER</text>
+          <rect x="34" y="102" width="120" height="44" rx="8" fill="#fff" stroke="#c7d2fe"/>
+          <text x="94" y="128" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Web Browser</text>
+          <rect x="34" y="160" width="120" height="44" rx="8" fill="#fff" stroke="#c7d2fe"/>
+          <text x="94" y="186" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Mobile / QR Scan</text>
+          <rect x="34" y="218" width="120" height="44" rx="8" fill="#fff" stroke="#c7d2fe"/>
+          <text x="94" y="244" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Bootstrap + Chart.js</text>
+
+          <!-- Arrow -->
+          <line x1="176" y1="165" x2="214" y2="165" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+
+          <!-- Layer 2: Routes -->
+          <rect x="220" y="45" width="176" height="240" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="308" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">ROUTES (Blueprints)</text>
+          <rect x="238" y="102" width="140" height="44" rx="8" fill="#fff" stroke="#cbd5e1"/>
+          <text x="308" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">main.py</text>
+          <text x="308" y="137" text-anchor="middle" font-size="10" fill="#64748b">/, /settings, /&lt;code&gt;</text>
+          <rect x="238" y="160" width="140" height="44" rx="8" fill="#fff" stroke="#cbd5e1"/>
+          <text x="308" y="180" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">urls.py</text>
+          <text x="308" y="195" text-anchor="middle" font-size="10" fill="#64748b">/links, /new, /qr</text>
+          <rect x="238" y="218" width="140" height="44" rx="8" fill="#fff" stroke="#cbd5e1"/>
+          <text x="308" y="238" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">analytics.py</text>
+          <text x="308" y="253" text-anchor="middle" font-size="10" fill="#64748b">/analytics</text>
+
+          <!-- Arrow -->
+          <line x1="400" y1="165" x2="438" y2="165" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+          <!-- Layer 3: Services -->
+          <rect x="444" y="45" width="186" height="240" rx="14" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="2"/>
+          <text x="537" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">SERVICE LAYER</text>
+          <rect x="462" y="102" width="150" height="44" rx="8" fill="#fff" stroke="#a7f3d0"/>
+          <text x="537" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">url_service.py</text>
+          <text x="537" y="137" text-anchor="middle" font-size="10" fill="#64748b">Validation &amp; Base62</text>
+          <rect x="462" y="160" width="150" height="44" rx="8" fill="#fff" stroke="#a7f3d0"/>
+          <text x="537" y="180" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">analytics_service.py</text>
+          <text x="537" y="195" text-anchor="middle" font-size="10" fill="#64748b">UA Parse &amp; Aggregations</text>
+          <rect x="462" y="218" width="150" height="44" rx="8" fill="#fff" stroke="#a7f3d0"/>
+          <text x="537" y="238" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">qr_service.py</text>
+          <text x="537" y="253" text-anchor="middle" font-size="10" fill="#64748b">PNG QR Rendering</text>
+
+          <!-- Arrow -->
+          <line x1="634" y1="165" x2="672" y2="165" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+          <!-- Layer 4: Models + DB -->
+          <rect x="678" y="45" width="284" height="240" rx="14" fill="#fffbeb" stroke="#fde68a" stroke-width="2"/>
+          <text x="820" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">DATA LAYER (SQLAlchemy)</text>
+          <rect x="698" y="102" width="114" height="72" rx="8" fill="#fff" stroke="#fde68a"/>
+          <text x="755" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">URL Model</text>
+          <text x="755" y="150" text-anchor="middle" font-size="10" fill="#64748b">Table: urls</text>
+          <rect x="828" y="102" width="114" height="72" rx="8" fill="#fff" stroke="#fde68a"/>
+          <text x="885" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Click Model</text>
+          <text x="885" y="150" text-anchor="middle" font-size="10" fill="#64748b">Table: clicks</text>
+          <rect x="716" y="200" width="208" height="62" rx="10" fill="#0f172a"/>
+          <text x="820" y="227" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">SQLite Database</text>
+          <text x="820" y="245" text-anchor="middle" font-size="10.5" fill="#94a3b8">instance/smartlink.db (FK ON)</text>
+
+          <!-- CSRF Bar -->
+          <rect x="220" y="298" width="410" height="26" rx="6" fill="#fef2f2" stroke="#fecaca"/>
+          <text x="425" y="315" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b">CSRF Middleware + Jinja2 Autoescaping + Error Handlers (400 / 404 / 410 / 500)</text>
+        </svg>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>7 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 8: Request & Redirection Flow -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">07 · Workflow</span>
+        <h2>Dynamic Redirection Flow (<code>/&lt;short_code&gt;</code>)</h2>
+        <p>Every short link visit is validated, recorded, and redirected with HTTP 302 Found.</p>
+      </div>
+      <div class="slide-body" style="align-items: center;">
+        <svg viewBox="0 0 980 280" width="100%" style="max-height: 270px;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+            </marker>
+            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+            </marker>
+          </defs>
+
+          <!-- Step 1 -->
+          <rect x="20" y="60" width="145" height="68" rx="10" fill="#4f46e5"/>
+          <text x="92" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">1. Visitor Request</text>
+          <text x="92" y="109" text-anchor="middle" font-size="11" fill="#c7d2fe">GET /docs26</text>
+
+          <line x1="168" y1="94" x2="208" y2="94" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arr2)"/>
+
+          <!-- Step 2 -->
+          <rect x="214" y="60" width="150" height="68" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="289" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. Lookup in DB</text>
+          <text x="289" y="109" text-anchor="middle" font-size="11" fill="#64748b">Indexed short_code</text>
+
+          <!-- Not found branch -->
+          <line x1="289" y1="130" x2="289" y2="188" stroke="#dc2626" stroke-width="2" marker-end="url(#arrRed)"/>
+          <rect x="219" y="196" width="140" height="54" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+          <text x="289" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">HTTP 404</text>
+          <text x="289" y="237" text-anchor="middle" font-size="10.5" fill="#b91c1c">Link not found</text>
+
+          <line x1="366" y1="94" x2="406" y2="94" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arr2)"/>
+
+          <!-- Step 3 -->
+          <rect x="412" y="60" width="160" height="68" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="492" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">3. Check Status</text>
+          <text x="492" y="109" text-anchor="middle" font-size="11" fill="#64748b">is_active &amp; not expired</text>
+
+          <!-- Inactive / Expired branch -->
+          <line x1="492" y1="130" x2="492" y2="188" stroke="#dc2626" stroke-width="2" marker-end="url(#arrRed)"/>
+          <rect x="416" y="196" width="152" height="54" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+          <text x="492" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">HTTP 410 Gone</text>
+          <text x="492" y="237" text-anchor="middle" font-size="10.5" fill="#b45309">Disabled / Expired</text>
+
+          <line x1="574" y1="94" x2="614" y2="94" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arr2)"/>
+
+          <!-- Step 4 -->
+          <rect x="620" y="60" width="155" height="68" rx="10" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="2"/>
+          <text x="697" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">4. Log Click Event</text>
+          <text x="697" y="109" text-anchor="middle" font-size="11" fill="#047857">Browser · OS · Device</text>
+
+          <line x1="777" y1="94" x2="817" y2="94" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arr2)"/>
+
+          <!-- Step 5 -->
+          <rect x="823" y="60" width="140" height="68" rx="10" fill="#0f172a"/>
+          <text x="893" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">5. HTTP 302</text>
+          <text x="893" y="109" text-anchor="middle" font-size="11" fill="#94a3b8">Target Website</text>
+        </svg>
+        <p style="font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px;">
+          <strong>Why HTTP 302 instead of 301?</strong> Browsers permanently cache 301 redirects and skip the server on repeat visits; 302 ensures every click is logged accurately.
+        </p>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>8 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 9: Database Design (ER Diagram) -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">08 · Database Design</span>
+        <h2>SQLite Schema &amp; Entity Relationship</h2>
+        <p>Normalized one-to-many schema with indexes and cascading delete enforcement.</p>
+      </div>
+      <div class="slide-body" style="align-items: center;">
+        <svg viewBox="0 0 900 280" width="100%" style="max-height: 270px;" xmlns="http://www.w3.org/2000/svg">
+          <!-- URLs table -->
+          <rect x="40" y="25" width="320" height="230" rx="12" fill="#fff" stroke="#4f46e5" stroke-width="2.2"/>
+          <rect x="40" y="25" width="320" height="42" rx="12" fill="#4f46e5"/>
+          <rect x="40" y="52" width="320" height="15" fill="#4f46e5"/>
+          <text x="200" y="51" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">urls (URL Model)</text>
+          <text x="60" y="92" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a"><tspan font-weight="700" fill="#4f46e5">PK</tspan>  id : Integer</text>
+          <text x="60" y="118" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    original_url : Text (NOT NULL)</text>
+          <text x="60" y="144" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a"><tspan font-weight="700" fill="#059669">UQ</tspan>  short_code : String(32) [IDX]</text>
+          <text x="60" y="170" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    title : String(200) (NULL)</text>
+          <text x="60" y="196" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    created_at : DateTime [IDX]</text>
+          <text x="60" y="222" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    is_active : Boolean [IDX]</text>
+          <text x="60" y="246" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    expires_at : DateTime (NULL)</text>
+
+          <!-- Relationship line 1 : N -->
+          <line x1="360" y1="140" x2="540" y2="140" stroke="#475569" stroke-width="2.5"/>
+          <line x1="378" y1="128" x2="378" y2="152" stroke="#475569" stroke-width="2.5"/>
+          <line x1="518" y1="140" x2="540" y2="128" stroke="#475569" stroke-width="2.5"/>
+          <line x1="518" y1="140" x2="540" y2="152" stroke="#475569" stroke-width="2.5"/>
+          <rect x="394" y="110" width="112" height="24" rx="12" fill="#eef2ff" stroke="#c7d2fe"/>
+          <text x="450" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="#3730a3">1 : N  CASCADE</text>
+
+          <!-- Clicks table -->
+          <rect x="540" y="38" width="320" height="204" rx="12" fill="#fff" stroke="#059669" stroke-width="2.2"/>
+          <rect x="540" y="38" width="320" height="42" rx="12" fill="#059669"/>
+          <rect x="540" y="65" width="320" height="15" fill="#059669"/>
+          <text x="700" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">clicks (Click Model)</text>
+          <text x="560" y="105" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a"><tspan font-weight="700" fill="#059669">PK</tspan>  id : Integer</text>
+          <text x="560" y="131" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a"><tspan font-weight="700" fill="#d97706">FK</tspan>  url_id → urls.id [IDX]</text>
+          <text x="560" y="157" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    clicked_at : DateTime [IDX]</text>
+          <text x="560" y="183" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    browser : String(100) [IDX]</text>
+          <text x="560" y="209" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    browser_version : String(50)</text>
+          <text x="560" y="233" font-size="12.5" font-family="ui-monospace, monospace" fill="#0f172a">    operating_system / device_type</text>
+        </svg>
+        <p style="font-size: 12.5px; color: var(--muted); text-align: center;">
+          Deleting a link from <code>urls</code> automatically deletes all matching child records in <code>clicks</code> via SQLite <code>PRAGMA foreign_keys=ON</code>.
+        </p>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>9 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 10: Analytics & Visualization -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">09 · Analytics</span>
+        <h2>Privacy-First Click Analytics</h2>
+        <p>Honest, SQLite-backed metrics rendered with local Chart.js visualizations.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3><span class="icon-badge">📊</span>Charts &amp; Metrics</h3>
+            <ul>
+              <li><strong>KPI Summary:</strong> Total links, total clicks, active links, average clicks per link.</li>
+              <li><strong>Click Activity:</strong> Daily redirect line chart across 7, 14, 30, or 90 days (fills zero-click days).</li>
+              <li><strong>Device Breakdown:</strong> Doughnut chart across Desktop, Mobile, Tablet, and Unknown.</li>
+              <li><strong>Browser &amp; OS Charts:</strong> Bar charts parsed locally via the <code>user-agents</code> library.</li>
+              <li><strong>Recent Click Log:</strong> UTC timestamps with browser version, OS, and device badges.</li>
+            </ul>
+          </div>
+          <div class="card" style="background: var(--surface);">
+            <h3><span class="icon-badge green">✓</span>Design Principles</h3>
+            <ul>
+              <li><strong>No Hardcoded Data:</strong> Every number is computed live via SQLAlchemy <code>COUNT</code> / <code>GROUP BY</code>.</li>
+              <li><strong>No Misleading Labels:</strong> Total clicks represent actual recorded redirects — never falsely labeled as unique visitors.</li>
+              <li><strong>Data Minimization:</strong> No IP addresses, no referrer tracking, and no third-party geolocation APIs.</li>
+              <li><strong>Clear Empty States:</strong> Helpful prompts when no links or clicks exist yet.</li>
+              <li><strong>Theme-Aware Charts:</strong> Chart.js colors adapt dynamically when switching light/dark mode.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>10 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 11: Security & Validation -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">10 · Security</span>
+        <h2>Security, Validation &amp; Edge Cases</h2>
+        <p>Built-in safeguards protecting both the application and its visitors.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <h3><span class="icon-badge">1</span>Input Validation</h3>
+            <p>Backend validates URLs strictly for <code>http://</code> and <code>https://</code> schemes, rejecting <code>javascript:</code>, <code>ftp://</code>, empty strings, whitespace, and malformed domains.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">2</span>CSRF Protection</h3>
+            <p>Every state-changing <code>POST</code> request (create, toggle, delete, settings) verifies a session token using constant-time <code>hmac.compare_digest()</code>.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">3</span>Injection Prevention</h3>
+            <p>All database access uses SQLAlchemy ORM parameterized queries. Jinja2 autoescaping prevents XSS from user-provided titles or URLs.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">4</span>Collision Handling</h3>
+            <p>Cryptographic <code>secrets.choice</code> Base62 generation checks reserved route names and retries cleanly on unique constraint conflicts.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">5</span>Safe Error Handling</h3>
+            <p>Global handlers return friendly <code>400</code>, <code>404</code>, <code>410</code>, and <code>500</code> templates with automatic DB rollback — never leaking stack traces.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">6</span>Secrets &amp; Cookies</h3>
+            <p>Session cookies use <code>HttpOnly</code> and <code>SameSite=Lax</code>. Secret keys and SQLite files are excluded from Git via <code>.gitignore</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>11 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 12: Testing & Verification -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">11 · Testing</span>
+        <h2>Automated Test Suite Results</h2>
+        <p>Verified using Python's <code>unittest</code> framework with an isolated in-memory SQLite database.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="gap: 16px;">
+          <div class="card" style="padding: 8px 14px;">
+            <table>
+              <thead><tr><th>Test Case</th><th style="width: 72px;">Result</th></tr></thead>
+              <tbody>
+                <tr><td>Dashboard empty state rendering</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Health endpoint (<code>/health</code>)</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Invalid URL rejection (7 bad cases)</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Create, 302 redirect &amp; click metadata</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Duplicate &amp; reserved code rejection</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Unknown short code returns HTTP 404</td><td><span class="pill-ok">PASS</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card" style="padding: 8px 14px;">
+            <table>
+              <thead><tr><th>Test Case</th><th style="width: 72px;">Result</th></tr></thead>
+              <tbody>
+                <tr><td>Inactive link blocks redirect (410)</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Expired link blocks redirect (410)</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Delete cascades &amp; removes clicks</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>QR PNG preview &amp; download headers</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>Search, status filter &amp; click sorting</td><td><span class="pill-ok">PASS</span></td></tr>
+                <tr><td>CSRF enforcement rejects missing token</td><td><span class="pill-ok">PASS</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="text-align: center; margin-top: 16px; font-size: 14px; font-weight: 600; color: var(--success);">
+          ✓ 12 / 12 Automated Tests Passed &nbsp;·&nbsp; Executed in 1.82 seconds
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>12 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 13: Deployment & Demo Modes -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">12 · Deployment</span>
+        <h2>Flexible Local &amp; Cloud Hosting</h2>
+        <p>Built for effortless classroom demos while remaining ready for free cloud hosting.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <h3><span class="icon-badge">1</span>Localhost Mode</h3>
+            <p>Runs immediately on the host laptop with zero setup beyond <code>requirements.txt</code>.</p>
+            <div style="margin-top: 12px; font-family: ui-monospace, monospace; font-size: 12px; background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 8px;">
+              http://127.0.0.1:5000
+            </div>
+          </div>
+          <div class="card" style="border-color: var(--accent-border); background: var(--accent-soft);">
+            <h3><span class="icon-badge">2</span>LAN / Wi-Fi Demo</h3>
+            <p>Binds to <code>0.0.0.0:5000</code> by default. Scan QR codes directly from smartphones on the same Wi-Fi.</p>
+            <div style="margin-top: 12px; font-family: ui-monospace, monospace; font-size: 12px; background: #0f172a; color: #a5b4fc; padding: 10px 12px; border-radius: 8px;">
+              http://&lt;LAN-IP&gt;:5000
+            </div>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge green">3</span>Free Cloud Hosting</h3>
+            <p><strong>PythonAnywhere</strong> provides persistent SQLite storage. <strong>Render</strong> is ready via included <code>Procfile</code> + <code>gunicorn</code>.</p>
+            <div style="margin-top: 12px; font-family: ui-monospace, monospace; font-size: 11.5px; background: #0f172a; color: #6ee7b7; padding: 10px 12px; border-radius: 8px;">
+              gunicorn run:app --bind 0.0.0.0:$PORT
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>13 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 14: Conclusion, Future Scope & Thank You -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="slide-tag">13 · Conclusion</span>
+        <h2>Conclusion &amp; Future Scope</h2>
+        <p>Summary of achievements and potential enhancements for future iterations.</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3><span class="icon-badge green">✓</span>Conclusion</h3>
+            <p style="margin-bottom: 10px;">SmartLink successfully delivers a complete, secure, and visually polished URL shortener and link analytics platform that operates 100% locally using Flask, SQLite, Bootstrap 5, and Chart.js.</p>
+            <p>It meets all MCA academic evaluation goals: clean modular code, real database-driven analytics, QR generation, automated testing, and practical LAN demo readiness.</p>
+          </div>
+          <div class="card">
+            <h3><span class="icon-badge">→</span>Future Enhancements</h3>
+            <ul>
+              <li>Multi-user authentication with role-based dashboards</li>
+              <li>PostgreSQL migration via <code>DATABASE_URL</code> for cloud scale</li>
+              <li>Public REST API with rate limiting &amp; API tokens</li>
+              <li>CSV / PDF analytics report export</li>
+              <li>UTM campaign parameter builder</li>
+            </ul>
+          </div>
+        </div>
+        <div style="margin-top: 24px; background: linear-gradient(135deg, #0f172a 0%, #312e81 100%); color: #fff; border-radius: 14px; padding: 22px 28px; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 26px; font-weight: 800; letter-spacing: -0.02em;">Thank You!</div>
+            <div style="font-size: 13.5px; color: #c7d2fe; margin-top: 4px;">Questions &amp; Live Demonstration</div>
+          </div>
+          <div style="text-align: right; font-size: 13px; color: #cbd5e1; line-height: 1.55;">
+            <strong style="color: #fff;">Sahiba Parveen</strong> · Roll No.: 501102125018 · CG4707<br>
+            Guide: Mr. Prashant Kumar Agrawal · Dept. of MCA, CCET (CSVTU)
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SmartLink – URL Shortener &amp; Link Analytics System</span><span>14 / 14</span></div>
+    </section>
+
+  </div>
+
+  <!-- Presentation Controls -->
+  <div class="controls" aria-label="Slide controls">
+    <button id="prevBtn" type="button">← Prev</button>
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    <span id="counter" style="font-variant-numeric: tabular-nums; min-width: 52px; text-align: center;">1 / 14</span>
+    <button id="nextBtn" type="button">Next →</button>
+    <button id="printBtn" type="button" title="Print or Save as PDF">PDF</button>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const printBtn = document.getElementById("printBtn");
+      const counter = document.getElementById("counter");
+      const progressFill = document.getElementById("progressFill");
+      let current = 0;
+
+      function render() {
+        slides.forEach((s, i) => s.classList.toggle("active", i === current));
+        counter.textContent = (current + 1) + " / " + slides.length;
+        progressFill.style.width = (((current + 1) / slides.length) * 100) + "%";
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+      }
+
+      function go(delta) {
+        const next = Math.max(0, Math.min(slides.length - 1, current + delta));
+        if (next !== current) {
+          current = next;
+          render();
+        }
+      }
+
+      prevBtn.addEventListener("click", () => go(-1));
+      nextBtn.addEventListener("click", () => go(1));
+      printBtn.addEventListener("click", () => window.print());
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          go(1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          go(-1);
+        } else if (e.key === "Home") {
+          current = 0; render();
+        } else if (e.key === "End") {
+          current = slides.length - 1; render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

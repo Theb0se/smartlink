@@ -48,6 +48,24 @@ def _validate_csrf():
         abort(400, description="Invalid CSRF token. Please refresh the page and try again.")
 
 
+def _ensure_sqlite_click_geo_columns():
+    """Safely add IP geolocation columns to existing SQLite databases without losing data."""
+    if db.engine.dialect.name != "sqlite":
+        return
+    with db.engine.begin() as conn:
+        rows = conn.exec_driver_sql("PRAGMA table_info(clicks)").fetchall()
+        existing = {row[1] for row in rows}
+        additions = {
+            "ip_address": "VARCHAR(64)",
+            "country": "VARCHAR(100)",
+            "region": "VARCHAR(100)",
+            "city": "VARCHAR(100)",
+        }
+        for col, col_type in additions.items():
+            if col not in existing:
+                conn.exec_driver_sql(f"ALTER TABLE clicks ADD COLUMN {col} {col_type}")
+
+
 def current_app_csrf_enabled() -> bool:
     from flask import current_app
 
@@ -82,6 +100,7 @@ def create_app(config_class=Config) -> Flask:
         from app.models import click, url  # noqa: F401
 
         db.create_all()
+        _ensure_sqlite_click_geo_columns()
 
     # Register blueprints
     from app.routes.analytics import analytics_bp
